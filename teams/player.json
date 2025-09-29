@@ -1,0 +1,36 @@
+{
+  "gameMode": "3v3-death",
+  "team": {
+    "id": "tutorial_player_starter",
+    "name": "Tutorial: Player Starter Team",
+    "description": "Starter team that initially does nothing (for Step 1 editing)",
+    "robots": [
+      {
+        "id": "p1",
+        "name": "P1",
+        "chassis": "medium_chassis",
+        "weapon": "rifle",
+        "shield": "basic_shield",
+        "behaviorTreeConfig": "tutorial"
+      },
+      {
+        "id": "p2",
+        "name": "P2",
+        "chassis": "medium_chassis",
+        "weapon": "rifle",
+        "shield": "basic_shield",
+        "behaviorTreeConfig": "tutorial"
+      },
+      {
+        "id": "p3",
+        "name": "P3",
+        "chassis": "medium_chassis",
+        "weapon": "rifle",
+        "shield": "basic_shield",
+        "behaviorTreeConfig": "tutorial"
+      }
+    ]
+  },
+  "behaviorTrees": {   
+      }
+}
