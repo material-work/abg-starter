@@ -2,18 +2,22 @@
 
 This tutorial uses the AsyncAutoBattler MCP server. You’ll author a team as a typed JSON object, validate it with `validate_team`, and simulate matches with `simulate_vs_example` (returns hosted replay links). There is an example player.json files in the teams folder
 
+## Prerequisites
+
+- An MCP-enabled client (e.g., Cursor) configured with our MCP server URL
+
 ## Quick Setup
 
-- Configure your MCP client (e.g., Cursor) with this server URL:
+- Configure your client with this server URL:
 
   `https://asyncautobattler-production.up.railway.app/mcp`
 
-  Example minimal config snippet:
+  Config with cursor:
 
   ```json
   {
     "mcpServers": {
-      "asyncautobattler-mcp": {
+      "ABG": {
         "url": "https://asyncautobattler-production.up.railway.app/mcp"
       }
     }
@@ -23,7 +27,7 @@ This tutorial uses the AsyncAutoBattler MCP server. You’ll author a team as a 
 Or with Claude via 
 
 ```bash
-claude mcp add --transport http abg https://asyncautobattler-production.up.railway.app/mcp
+claude mcp add --transport http ABG https://asyncautobattler-production.up.railway.app/mcp
 ```
 
 ## What You'll Learn
@@ -32,16 +36,11 @@ claude mcp add --transport http abg https://asyncautobattler-production.up.railw
 - **Step 2**: Action precedence – when to retreat vs when to fight
 - **Core Concepts**: Behavior trees, targeting, movement, combat, and replay analysis
 
-## Prerequisites
-
-- An MCP-enabled client (e.g., Cursor) configured with the server URL above
-
 ## File Structure (for reference)
 
 You will edit this file locally:
 
 - `player.json` – Your main team file (edit this)
-
 
 
 ## MCP Tools Used
