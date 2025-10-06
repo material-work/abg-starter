@@ -12,29 +12,8 @@ This tutorial uses the AsyncAutoBattler MCP server. You’ll author a team as a 
     - ```gh repo clone material-work/abg-starter```
     - open in your IDE - we suggest cursor but Cluade code and vs Code should work as well.  
     
-- Setup the MCP server. This step is important because we will be using it to validate the files and run the simulation
-- Configure your client with this server URL:
-
-  `https://asyncautobattler-production.up.railway.app/mcp`
-
-  Config with cursor:
-
-  ```json
-  {
-    "mcpServers": {
-      "ABG": {
-        "url": "https://asyncautobattler-production.up.railway.app/mcp"
-      }
-    }
-  }
-  ```
-
-Or with Claude via 
-
-```bash
-claude mcp add --transport http ABG https://asyncautobattler-production.up.railway.app/mcp
-```
-Start Claude Code in your terminal if you're using it. Make sure you can connect to the MCP server. using /mcp command once Claude code is running.  
+- Join the ABG Discord server: https://discord.gg/JJubcQ3B2d
+- Run the `/register` command and follow the instructions to set up the MCP server.
 
 ## What You'll Learn
 
@@ -115,7 +94,7 @@ TO DO: break into steps and add code snippet for each step
 
 ### Simulate via MCP
 
-- Call `simulate_vs_example` vs the Step 1 dummies using the prompt "Use the ABG MCP tool to simulate vs tutorial_step1."
+- Call `simulate_vs_example` vs the Step 1 dummies using the prompt "Use the ABG MCP tool to simulate vs tutorial_step1_dummies."
 - Follow the returned replay URL to watch see the results
 
 **What to look for in the replay:**
@@ -193,7 +172,7 @@ TO DO: break into steps and add code snippet for each step
 Use this prompt to validate: "Use the ABG MCP tool to validate @player.json"
 
 ### Simulate via MCP
-Use this prompt to simulate "Use the ABG MCP tool to simulate vs tutorial_step2."
+Use this prompt to simulate "Use the ABG MCP tool to simulate vs tutorial_step2_dummies."
 
 **What to look for the in the replay**
 - Robots retreat when shields drop below 50%
@@ -208,19 +187,18 @@ Use this prompt to simulate "Use the ABG MCP tool to simulate vs tutorial_step2.
 You’ve completed the tutorial via MCP:
 
 ## Keep Going
-- Explore available behavior nodes and experiment with new combinations
-- Practice against built-in opponents (e.g., tutorial_step1, tutorial_step2, simple baselines)
+- Explore available behavior nodes and experiment with new combinations using the wiki: https://async-auto-battler-replay-viewer.vercel.app/
+- Practice against more challenging premade opponents (e.g., tutorial_challenge_team1, tutorial_challenge_team2)
 - Iterate: edit your team, validate, simulate, and review replays
-- When you’re comfortable, join the Discord and use the /set-team command to set your new team and vs other player teams.  
 
-TO DO: Add some suggested prompts in the keep going step.
+### Multiplayer
+- Challenge real players in Discord by using the `/setteam` command and passing in your `player.json` file.
+- Once you are ready run a match using `/runmatch` with the gamemode `3v3-death`
 
-
-
-- Fight back dummies plus shields  
-- shotgun team 
-- sniper team
-- assault team 
+### MCP Prompt ideas:
+- give me a detailed list of actions and conditions I can use for my team
+- simulate agaisnt tutorial_challenge_team1 and outline why my team is losing
+- help me build a team that can do well against enemies that kite
 
 ## Understanding Behavior Trees
 
