@@ -7,7 +7,12 @@ This tutorial uses the AsyncAutoBattler MCP server. You’ll author a team as a 
 - An MCP-enabled client (e.g., Cursor) configured with our MCP server URL
 
 ## Quick Setup
-
+- visit and clone the public repo locally
+  - https://github.com/material-work/abg-starter
+    - ```gh repo clone material-work/abg-starter```
+    - open in your IDE - we suggest cursor but Cluade code and vs Code should work as well.  
+    
+- Setup the MCP server. This step is important because we will be using it to validate the files and run the simulation
 - Configure your client with this server URL:
 
   `https://asyncautobattler-production.up.railway.app/mcp`
@@ -29,6 +34,7 @@ Or with Claude via
 ```bash
 claude mcp add --transport http ABG https://asyncautobattler-production.up.railway.app/mcp
 ```
+Start Claude Code in your terminal if you're using it. Make sure you can connect to the MCP server. using /mcp command once Claude code is running.  
 
 ## What You'll Learn
 
@@ -99,6 +105,8 @@ First, edit `player.json`. Replacing the behavior tree section with this snippet
 ```
 
 This means the robot, on every tick, first picks the nearest enemy as its target. It then tries options in priority order: (1) if the target is within weapon range and the weapon is ready, it attacks; (2) otherwise it moves to maintain roughly 150 units from the target. The selector encodes that priority (attack before move). Once in range, it keeps firing and only repositions if it drifts outside that distance band.
+
+Don't forget to save your JSON file in the IDE before moving on.  
 
 TO DO: break into steps and add code snippet for each step
 
