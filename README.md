@@ -1,190 +1,199 @@
-# AsyncAutoBattler Tutorial Guide (MCP)
+# AsyncAutoBattler MCP Tutorial
 
-This tutorial uses the AsyncAutoBattler MCP server. You’ll author a team as a typed JSON object, validate it with `validate_team`, and simulate matches with `simulate_vs_example` (returns hosted replay links). There is an example player.json files in the teams folder
+Build your first AsyncAutoBattler team with help from our MCP server. You will edit the player JSON file, validate it with `validate_team`, run deterministic matches with `simulate_vs_example`, and review replays to understand what happened.
 
 ## Prerequisites
 
 - An MCP-enabled client (e.g., Cursor) configured with our MCP server URL
 
-## Quick Setup
-- visit and clone the public repo locally
-  - https://github.com/material-work/abg-starter
-    - ```gh repo clone material-work/abg-starter```
-    - open in your IDE - we suggest cursor but Cluade code and vs Code should work as well.  
-    
-- Join the ABG Discord server: https://discord.gg/JJubcQ3B2d
-- Run the `/register` command and follow the instructions to set up the MCP server.
+## Scope & Setup
+- clone the public repo: `https://github.com/material-work/abg-starter`
+- open `teams/player.json`. It includes chassis/weapon/game mode and an empty `behaviorTrees.tutorial.root` object. You will paste the examples into that `root` object.
+- join our discord `https://discord.gg/JJubcQ3B2d` and run `/register` to receive the MCP connection string. This command will also helpm you configure your MCP-enabled editor (Cursor, Claude Code, etc.).
 
-## What You'll Learn
-
-- **Step 1**: Basic behavior trees – targeting and attacking
-- **Step 2**: Action precedence – when to retreat vs when to fight
-- **Core Concepts**: Behavior trees, targeting, movement, combat, and replay analysis
-
-## File Structure (for reference)
-
-You will edit this file locally:
-
-- `player.json` – Your main team file (edit this)
-
-
-## MCP Tools Used
-
-- `describe_team` – Schema summary and quick-start snippet
-- `validate_team` – Validates your team object
-- `simulate_vs_example` – Deterministic match vs a catalog opponent; returns replay link
-
-Useful opponents exposed via MCP catalog:
-
-- `tutorial_step1` – Immobile, non-shooting enemy dummies
-- `tutorial_step2` – Moving, shooting enemies for the fights-back scenario
 ---
 
-### Step 1: Basic Combat AI (Move + Attack)
+## Step 1 – Focused Fire Baseline
+Keep pressure on the nearest enemy, fire as soon as the weapon is ready, and reposition when the target is too close or too far.
 
-Goal: Choose nearest target, attack if in range; otherwise move to optimal range.
-
-First, edit `player.json`. Replacing the behavior tree section with this snippet
+First, edit `player.json`. Replacing the behavior tree `root` section with this snippet
 
 ```json
-  "behaviorTrees": {
-    "tutorial": {
-      "id": "tutorial",
-      "name": "Tutorial",
-      "description": "Choose nearest target, attack if in range, otherwise move closer",
-      "root": {
-        "id": "root",
-        "type": "sequence",
-        "children": [
-          { "id": "select_target", "type": "action", "action": "choose_nearest_target" },
-          {
-            "id": "fight_selector",
-            "type": "selector",
-            "children": [
-              {
-                "id": "attack_when_in_range",
-                "type": "sequence",
-                "children": [
-                  { "id": "in_range", "type": "condition", "condition": "target_in_range" },
-                  { "id": "attack", "type": "action", "action": "attack_target" }
-                ]
-              },
-              {
-                "id": "move_to_range",
-                "type": "action",
-                "action": "maintain_distance",
-                "parameters": { "distance": 150 }
-              }
-            ]
-          }
-        ]
-      }
+{
+  "id": "root",
+  "type": "sequence",
+  "children": [
+    {
+      "id": "lock_target",
+      "type": "action",
+      "action": "choose_target",
+      "parameters": { "of": "enemies", "by": "nearest" }
+    },
+    {
+      "id": "combat_selector",
+      "type": "selector",
+      "children": [
+        {
+          "id": "fire_when_ready",
+          "type": "sequence",
+          "children": [
+            {
+              "id": "target_within_range",
+              "type": "condition",
+              "condition": "distance_compare",
+              "parameters": { "a": "self", "b": "target", "op": "<=", "value": 200 }
+            },
+            {
+              "id": "weapon_ready_check",
+              "type": "condition",
+              "condition": "cooldown_ready",
+              "parameters": { "source": "weapon", "threshold": 0 }
+            },
+            {
+              "id": "trigger_attack",
+              "type": "action",
+              "action": "attack",
+              "parameters": { "target": "bb.target" }
+            }
+          ]
+        },
+        {
+          "id": "maintain_spacing",
+          "type": "action",
+          "action": "move_to",
+          "parameters": { "target": "bb.target", "style": "maintain", "optimal": 160, "tolerance": 25 }
+        },
+        {
+          "id": "close_distance",
+          "type": "action",
+          "action": "move_to",
+          "parameters": { "target": "bb.target", "style": "approach", "min": 80, "max": 200 }
+        }
+      ]
     }
-  }
+  ]
+}
 ```
 
-This means the robot, on every tick, first picks the nearest enemy as its target. It then tries options in priority order: (1) if the target is within weapon range and the weapon is ready, it attacks; (2) otherwise it moves to maintain roughly 150 units from the target. The selector encodes that priority (attack before move). Once in range, it keeps firing and only repositions if it drifts outside that distance band.
+### MCP Prompts
+Run the following prompts in your editor:
+- `Use the ABG MCP tool to validate @teams/player.json`
+- `Use the ABG MCP tool to simulate vs tutorial_step1_dummies`
 
-Don't forget to save your JSON file in the IDE before moving on.  
+### Replay Checklist
+- Robots pick the nearest opponent first.
+- They fire once the target is ≤200 units and the weapon is off cooldown.
+- Out of range: they move toward the target. Too close: they back up to ~160 units (±25).
 
-TO DO: break into steps and add code snippet for each step
+### Key Lines Explained
+- `choose_target` with `of: "enemies", by: "nearest"` locks the closest valid enemy and stores it on the blackboard as `bb.target` for later nodes.
+- `distance_compare` checks the distance between `self` and `target`; the `op` and `value` parameters define the allowable range.
+- `cooldown_ready` ensures the weapon’s cooldown is at or below the threshold before attacking (0 means “weapon is ready now”).
+- `attack` fires at the current target when prior conditions succeed.
+- `move_to` with `style: "maintain"` holds the target near `optimal` distance (± `tolerance`), while `style: "approach"` moves into the `[min, max]` band when out of range.
 
-### Validate via MCP:
-- Use the MCP server to confirm that the team is valid with the prompt "Use the ABG MCP tool to validate @player.json"
-
-### Simulate via MCP
-
-- Call `simulate_vs_example` vs the Step 1 dummies using the prompt "Use the ABG MCP tool to simulate vs tutorial_step1_dummies."
-- Follow the returned replay URL to watch see the results
-
-**What to look for in the replay:**
-- Robots approach enemies systematically
-- They attack when in range
-- All enemies are eliminated
 ---
 
-## Step 2: Shield-Based Retreat (Priority: Retreat → Attack → Move)
+## Step 2 – Shielded Retreat Priority
+Add survivability: retreat when shields dip to 50% or below, then resume the Step 1 combat loop once safer.
 
-Goal: Add survival priority using shield threshold and retreat distance.
 Replace the behavior tree from step 1 with the new behavior tree below:
 
 ```json
-
-  "behaviorTrees": {
-    "tutorial": {
-      "id": "tutorial",
-      "name": "Tutorial",
-      "description": "Retreat when shields low; otherwise attack if in range else move to optimal distance",
-      "root": {
-        "id": "root",
-        "type": "sequence",
-        "children": [
-          { "id": "select_target", "type": "action", "action": "choose_nearest_target" },
-          {
-            "id": "priority_selector",
-            "type": "selector",
-            "children": [
-              {
-                "id": "shield_retreat_sequence",
-                "type": "sequence",
-                "children": [
-                  {
-                    "id": "low_shield_check",
-                    "type": "condition",
-                    "condition": "check_attribute_threshold",
-                    "parameters": { "attribute": "shield", "mode": "percent", "op": "<=", "threshold": 50 }
-                  },
-                  {
-                    "id": "retreat",
-                    "type": "action",
-                    "action": "move_away_from_target",
-                    "parameters": { "distance": 250 }
-                  }
-                ]
-              },
-              {
-                "id": "attack_when_in_range",
-                "type": "sequence",
-                "children": [
-                  { "id": "in_range", "type": "condition", "condition": "target_in_range" },
-                  { "id": "attack", "type": "action", "action": "attack_target" }
-                ]
-              },
-              {
-                "id": "move_to_range",
-                "type": "action",
-                "action": "maintain_distance",
-                "parameters": { "distance": 150 }
-              }
-            ]
-          }
-        ]
-      }
+{
+  "id": "root",
+  "type": "sequence",
+  "children": [
+    {
+      "id": "lock_target",
+      "type": "action",
+      "action": "choose_target",
+      "parameters": { "of": "enemies", "by": "nearest" }
+    },
+    {
+      "id": "priority_selector",
+      "type": "selector",
+      "children": [
+        {
+          "id": "retreat_branch",
+          "type": "sequence",
+          "children": [
+            {
+              "id": "low_shield_check",
+              "type": "condition",
+              "condition": "compare_stat",
+              "parameters": { "of": "self", "stat": "shieldPct", "op": "<=", "value": 50 }
+            },
+            {
+              "id": "retreat_to_safety",
+              "type": "action",
+              "action": "move_to",
+              "parameters": { "target": "bb.target", "style": "retreat", "min": 260 }
+            }
+          ]
+        },
+        {
+          "id": "fire_when_ready",
+          "type": "sequence",
+          "children": [
+            {
+              "id": "target_within_range",
+              "type": "condition",
+              "condition": "distance_compare",
+              "parameters": { "a": "self", "b": "target", "op": "<=", "value": 200 }
+            },
+            {
+              "id": "weapon_ready_check",
+              "type": "condition",
+              "condition": "cooldown_ready",
+              "parameters": { "source": "weapon", "threshold": 0 }
+            },
+            {
+              "id": "trigger_attack",
+              "type": "action",
+              "action": "attack",
+              "parameters": { "target": "bb.target" }
+            }
+          ]
+        },
+        {
+          "id": "maintain_spacing",
+          "type": "action",
+          "action": "move_to",
+          "parameters": { "target": "bb.target", "style": "maintain", "optimal": 160, "tolerance": 25 }
+        },
+        {
+          "id": "close_distance",
+          "type": "action",
+          "action": "move_to",
+          "parameters": { "target": "bb.target", "style": "approach", "min": 80, "max": 200 }
+        }
+      ]
     }
-  }
+  ]
+}
 ```
 
-This means the robot prioritizes survival: on every tick it selects the nearest enemy, then tries options in order: (1) if shields are at or below 50%, it retreats by about 250 units; (2) if not retreating and the target is in range, it attacks; (3) otherwise it moves to maintain roughly 150 units of spacing. The selector enforces that priority (retreat > attack > move), so the robot kites under pressure and re-engages once safer.
+### MCP Prompts
 
-TO DO: break into steps and add code snippet for each step
+Run the following prompts in your editor:
+- `Use the ABG MCP tool to validate @teams/player.json`
+- `Use the ABG MCP tool to simulate vs tutorial_step2_dummies`
 
-### Validate via MPC
-Use this prompt to validate: "Use the ABG MCP tool to validate @player.json"
+### Replay Checklist
+- Robots back away when shields drop to 50% or below.
+- Retreat continues until distance to target reaches ~260 units.
+- Once safer, they resume the Step 1 attack-and-spacing loop and secure the win.
 
-### Simulate via MCP
-Use this prompt to simulate "Use the ABG MCP tool to simulate vs tutorial_step2_dummies."
+### Retreat Logic Explained
+- `compare_stat` evaluates the robot’s own shield percentage; `op: "<="` and `value: 50` trigger the retreat branch when shields are low.
+- `move_to` with `style: "retreat"` keeps moving away until the distance to the target is at least the `min` value (260 here). Adjust this value to tune how far your bots kite before re-engaging.
+- The selector order enforces priority: retreat if shields demand it, otherwise follow the attack and movement options from Step 1.
 
-**What to look for the in the replay**
-- Robots retreat when shields drop below 50%
-- They resume fighting when shields recover
-- Retreat takes priority over other actions
-- Eventual victory through better tactics
 
----
+# Congratulations!
 
-## Congratulations!
-
-You’ve completed the tutorial via MCP:
+You’ve completed the tutorial
 
 ## Keep Going
 - Explore available behavior nodes and experiment with new combinations using the wiki: https://async-auto-battler-replay-viewer.vercel.app/
@@ -200,113 +209,12 @@ You’ve completed the tutorial via MCP:
 - simulate agaisnt tutorial_challenge_team1 and outline why my team is losing
 - help me build a team that can do well against enemies that kite
 
-## Understanding Behavior Trees
-
-### Node Types
-
-**Sequence Nodes** (`"type": "sequence"`)
-- Execute children in order until one fails
-- All children must succeed for sequence to succeed
-- Example: "Select target AND attack if in range"
-
-**Selector Nodes** (`"type": "selector"`)
-- Execute children in order until one succeeds
-- First successful child makes selector succeed
-- Example: "Try retreat, OR try attack, OR try move"
-
-**Action Nodes** (`"type": "action"`)
-- Perform specific behaviors
-- Examples: `move_to_target`, `attack_target`, `choose_nearest_target`
-
-**Condition Nodes** (`"type": "condition"`)
-- Check game state
-- Examples: `target_in_range`, `check_attribute_threshold`
-
-### Action Precedence
-
-The order of children in a selector determines priority:
-
-```json
-{
-  "type": "selector",
-  "children": [
-    { "id": "retreat", "type": "action", "action": "move_away_from_target" },
-    { "id": "attack", "type": "action", "action": "attack_target" },
-    { "id": "advance", "type": "action", "action": "move_to_target" }
-  ]
-}
-```
-
-This means: "Try retreat first. If that fails, try attack. If that fails, try advance."
-
----
-
-## Essential MCP Calls
-
-- **Validation** – `validate_team` with `{ team, gameMode: "3v3-death" }`
-- **Simulation** – `simulate_vs_example` with `{ team, gameMode: "3v3-death", opponentId: "tutorial_step1" | "tutorial_step2", maxTicks }`
-- **Schema help** – `describe_team` for quick-start and parameters
-
----
-
-## Analyzing Replays
-
-The simulation returns a hosted replay URL. Open it to review:
-
-1. **Robot Movement** – See navigation and positioning
-2. **Combat Actions** – Observe attack timing and range checks
-3. **Shield Management** – Confirm retreat behavior
-4. **Win Conditions** – Monitor eliminations
-
----
-
-## Advanced Concepts
-
-### Shield Management
-- Monitor shield percentage with `check_attribute_threshold`
-- Tune retreat threshold based on incoming damage
-- Use `move_away_from_target` with appropriate distance
-
-### Target Selection
-- `choose_nearest_target` – Simple and effective
-- `choose_weakest_target` – Focus fire tactics
-- `choose_last_attacker` – Revenge targeting
-
-### Movement Strategies
-- `move_to_target` – Direct approach
-- `maintain_distance` – Kiting tactics (parameters: `distance` or `optimal_range`+`tolerance`)
-- `move_away_from_target` – Retreat behavior
 
 ---
 
 ## Troubleshooting
-
-**Robots not moving:**
-- Ensure behavior tree has action nodes
-- Verify target selection runs before movement
-
-**Robots not retreating:**
-- Confirm shield threshold matches expectations
-- Ensure retreat branch is first in the selector
-- Verify retreat distance parameter
-
-**Poor performance:**
-- Review replays to spot weaknesses
-- Adjust retreat thresholds and distances
-- Try different target selection strategies
-
----
-
-
-
-## INDEX
-
-MCP Setup Codex
-
-[mcp_servers.ABG]
-command = "mcp-proxy"
-args = [
-    "--transport",
-    "streamablehttp",
-    "https://asyncautobattler-production.up.railway.app/mcp",
-]
+- Validation fails — MCP warnings usually point to missing or misspelled fields; check JSON syntax and node names.
+- Robots refuse to move — Ensure `choose_target` runs before any `move_to` branch so a target exists when movement runs.
+- Bots won’t fire — Increase the `distance_compare` threshold or confirm the weapon’s range supports 200 units.
+- Retreat never triggers — Put the retreat branch first in the selector and verify shields actually hit 50% during the fight.
+- Opponent ID errors — Re-run `list examples` via MCP and use the exact ID returned by the server.

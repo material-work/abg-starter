@@ -31,5 +31,12 @@
       }
     ]
   },
-  "behaviorTrees": {}
+  "behaviorTrees": {
+    "tutorial": {
+      "id": "tutorial",
+      "name": "Tutorial",
+      "description": "Choose nearest target, attack if in range, otherwise move closer",
+      "root": {}
+    }
+  }
 }
