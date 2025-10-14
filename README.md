@@ -5,6 +5,7 @@ Build your first AsyncAutoBattler team with help from our MCP server. You will e
 ## Prerequisites
 
 - An MCP-enabled client (e.g., Cursor) configured with our MCP server URL
+- A Discord account
 
 ## Scope & Setup
 - clone the public repo: `https://github.com/material-work/abg-starter`
