@@ -1,0 +1,9 @@
+{
+  "json.schemaDownload.enable": true,
+  "json.schemas": [
+    {
+      "fileMatch": ["teams/*.json"],
+      "url": "https://asyncautobattler-production.up.railway.app/schemas/v1/team-config.schema.json"
+    }
+  ]
+}
